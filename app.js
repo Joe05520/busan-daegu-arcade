@@ -391,7 +391,28 @@
   }
 
   function buildXhsSearchUrl(query) {
-    return 'https://www.xiaohongshu.com/search_result?keyword=' + encodeURIComponent(String(query || '釜山').trim());
+    return 'xhsdiscover://search/result?keyword=' + encodeURIComponent(String(query || '釜山').trim());
+  }
+
+  function buildXhsAppUrl(rawUrl, fallbackKeyword) {
+    const raw = String(rawUrl || '').trim();
+    if (!raw) return buildXhsSearchUrl(fallbackKeyword);
+    if (raw.startsWith('xhsdiscover://')) return raw;
+
+    const itemMatch = raw.match(/(?:discovery\/item|explore)\/([a-zA-Z0-9]+)/);
+    if (itemMatch) {
+      return `xhsdiscover://item/${itemMatch[1]}`;
+    }
+
+    try {
+      const parsed = new URL(raw);
+      const kw = parsed.searchParams.get('keyword');
+      if (kw) {
+        return 'xhsdiscover://search/result?keyword=' + encodeURIComponent(kw);
+      }
+    } catch (_) {}
+
+    return buildXhsSearchUrl(fallbackKeyword || raw);
   }
 
   function buildNaverZoomUrl(stopOrRef, fallbackTitle) {
@@ -724,7 +745,7 @@
 
       const naverZoomUrl = buildNaverZoomUrl(stop);
       const prevDirUrl = prevStop ? buildNaverPrevDirectionsUrl(prevStop, stop) : '';
-      const xhsUrl = stop.xhsUrl || buildXhsSearchUrl(stop.title);
+      const xhsUrl = buildXhsAppUrl(stop.xhsUrl, stop.title);
       const menuBtn = stop.menuUrl ? `<a class="arcade-btn btn-yellow btn-xs" href="${escHtml(stop.menuUrl)}" target="_blank" rel="noopener">🍜 菜單</a>` : '';
       const prevBtn = prevDirUrl ? `<a class="arcade-btn btn-sky btn-xs" href="${escHtml(prevDirUrl)}" target="_blank" rel="noopener">🚶 上一站→此站</a>` : '';
 
@@ -737,7 +758,7 @@
             <a class="arcade-btn btn-naver btn-xs" href="${escHtml(naverZoomUrl)}" target="_blank" rel="noopener">📍 NAVER 附近</a>
             ${prevBtn}
             <button class="arcade-btn btn-gps btn-xs" data-action="nav-from-gps" data-id="${escHtml(stop.id)}" type="button">📡 目前位置→此站</button>
-            <a class="arcade-btn btn-xhs btn-xs" href="${escHtml(xhsUrl)}" target="_blank" rel="noopener">${escHtml(stop.xhsLabel || '📕 小紅書')}</a>
+            <a class="arcade-btn btn-xhs btn-xs" href="${escHtml(xhsUrl)}" data-xhs-app="1">${escHtml(stop.xhsLabel || '📕 小紅書')}</a>
             ${menuBtn}
           </div>
         </div>
@@ -880,7 +901,7 @@
       const navZoomUrl = buildNaverZoomUrl(s);
       const fromStop = !isBackup && idx === 0 && s.category === 'hotel' ? null : prevWithCoords;
       const prevDirUrl = !isBackup && fromStop && s.lat != null ? buildNaverPrevDirectionsUrl(fromStop, s) : '';
-      const xhsUrl = s.xhsUrl || buildXhsSearchUrl(s.title);
+      const xhsUrl = buildXhsAppUrl(s.xhsUrl, s.title);
       if (!isBackup && s.lat != null && s.lng != null) prevWithCoords = s;
 
       const stopExps = getExpensesForStop(s.id);
@@ -950,7 +971,7 @@
             <a class="arcade-btn btn-naver btn-xs" href="${escHtml(navZoomUrl)}" target="_blank" rel="noopener">📍 NAVER 附近</a>
             ${prevDirUrl ? `<a class="arcade-btn btn-cream btn-xs" href="${escHtml(prevDirUrl)}" target="_blank" rel="noopener">🚶 上一站→此站</a>` : ''}
             ${s.lat != null ? `<button class="arcade-btn btn-gps btn-xs" data-action="nav-from-gps" data-id="${escHtml(s.id)}" type="button">📡 目前位置→此站</button>` : ''}
-            <a class="arcade-btn btn-xhs btn-xs" href="${escHtml(xhsUrl)}" target="_blank" rel="noopener">${escHtml(s.xhsLabel || '📕 小紅書')}</a>
+            <a class="arcade-btn btn-xhs btn-xs" href="${escHtml(xhsUrl)}" data-xhs-app="1">${escHtml(s.xhsLabel || '📕 小紅書')}</a>
             ${s.menuUrl ? `<a class="arcade-btn btn-yellow btn-xs" href="${escHtml(s.menuUrl)}" target="_blank" rel="noopener">🍜 菜單</a>` : ''}
             <button class="arcade-btn btn-yellow btn-xs" data-action="open-expense" data-id="${escHtml(s.id)}" type="button">🪙 記帳${stopExps.length ? ` (${stopExps.length})` : ''}</button>
             <button class="arcade-btn btn-sky btn-xs" data-action="open-checkin" data-id="${escHtml(s.id)}" type="button">📸 打卡/相片${photoCount ? ` (${photoCount})` : ''}</button>
@@ -1045,7 +1066,7 @@
               <td>
                 <div class="stop-actions">
                   <a class="arcade-btn btn-naver btn-xs" href="${escHtml(buildNaverZoomUrl(s))}" target="_blank" rel="noopener">NAVER</a>
-                  <a class="arcade-btn btn-xhs btn-xs" href="${escHtml(s.xhsUrl || buildXhsSearchUrl(s.title))}" target="_blank" rel="noopener">小紅書</a>
+                  <a class="arcade-btn btn-xhs btn-xs" href="${escHtml(buildXhsAppUrl(s.xhsUrl, s.title))}" data-xhs-app="1">小紅書</a>
                   <button class="arcade-btn btn-sky btn-xs jump-edit-matrix" data-day-id="${escHtml(dayId)}" data-list="${isBackup ? 'backups' : 'stops'}" data-id="${escHtml(s.id)}" type="button">編輯</button>
                 </div>
               </td>
@@ -1075,7 +1096,7 @@
     $('#guides-grid').innerHTML = filtered.length
       ? filtered.map((g) => {
           const navUrl = buildNaverZoomUrl(g, g.store || g.title);
-          const xhsUrl = g.xhsUrl || buildXhsSearchUrl(g.title);
+          const xhsUrl = buildXhsAppUrl(g.xhsUrl, g.title);
           return `
             <article class="guide-card ${g.checked ? 'checked' : ''}" data-guide-id="${escHtml(g.id)}">
               <div>
@@ -1093,7 +1114,7 @@
               </div>
               <div class="stop-actions" style="margin-top:4px;">
                 <a class="arcade-btn btn-naver btn-xs" href="${escHtml(navUrl)}" target="_blank" rel="noopener">📍 NAVER 附近</a>
-                <a class="arcade-btn btn-xhs btn-xs" href="${escHtml(xhsUrl)}" target="_blank" rel="noopener">📕 小紅書</a>
+                <a class="arcade-btn btn-xhs btn-xs" href="${escHtml(xhsUrl)}" data-xhs-app="1">📕 小紅書</a>
                 <button class="arcade-btn btn-cream btn-xs" data-guide-action="edit" data-id="${escHtml(g.id)}" type="button">✏️ 編輯</button>
                 <button class="arcade-btn btn-pink btn-xs" data-guide-action="delete" data-id="${escHtml(g.id)}" type="button">🗑️</button>
               </div>
@@ -1866,8 +1887,13 @@
   }
 
   function bindEvents() {
-    // 全域：目前位置導航
+    // 全域：目前位置導航 & 小紅書 App 喚起提示
     document.addEventListener('click', (ev) => {
+      const xhsBtn = ev.target.closest('[data-xhs-app]');
+      if (xhsBtn) {
+        showToast('📕 正在開啟小紅書 App…（請在手機瀏覽器確認開啟）');
+        return;
+      }
       const gpsBtn = ev.target.closest('[data-action="nav-from-gps"]');
       if (!gpsBtn) return;
       const stop = findStopOrBackupById(gpsBtn.dataset.id);
