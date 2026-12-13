@@ -33,6 +33,9 @@
   let sfxEnabled = false;
   let audioCtx = null;
   let syncTimer = null;
+  let quickSyncTimer = null;
+  let isSyncing = false;
+  let pendingSync = false;
 
   let map = null;
   let markerLayer = null;
@@ -245,7 +248,12 @@
     if (!s.meta.boyName) s.meta.boyName = '男方';
     if (!s.meta.girlName) s.meta.girlName = '女方';
     if (!s.syncConfig) s.syncConfig = clone(window.TRAVEL_ARCADE_DEFAULT.syncConfig);
+    if (!s.deletedIds || typeof s.deletedIds !== 'object') s.deletedIds = { expenses: {} };
+    if (!s.deletedIds.expenses) s.deletedIds.expenses = {};
     if (!Array.isArray(s.guides)) s.guides = clone(window.TRAVEL_ARCADE_DEFAULT.guides);
+    s.guides.forEach((g) => {
+      if (g.checkedUpdatedAt == null) g.checkedUpdatedAt = 0;
+    });
     if (!Array.isArray(s.expenses)) s.expenses = [];
     s.expenses.forEach((ex) => {
       if (!ex.payer) ex.payer = 'boy';
@@ -259,6 +267,7 @@
           if (!Array.isArray(st.photos)) st.photos = [];
           if (st.diaryNote == null) st.diaryNote = '';
           if (st.completedAt == null) st.completedAt = '';
+          if (st.clearedUpdatedAt == null) st.clearedUpdatedAt = 0;
         });
       });
     });
@@ -416,23 +425,18 @@
   }
 
   function buildNaverZoomUrl(stopOrRef, fallbackTitle) {
-    const lat = stopOrRef && stopOrRef.lat != null ? Number(stopOrRef.lat) : null;
-    const lng = stopOrRef && stopOrRef.lng != null ? Number(stopOrRef.lng) : null;
     let rawUrl = (stopOrRef && stopOrRef.naverUrl) || '';
-
     if (!rawUrl || !rawUrl.startsWith('https://map.naver.com/')) {
       const q = (stopOrRef && (stopOrRef.koreanName || stopOrRef.title || stopOrRef.label)) || fallbackTitle || '부산';
       rawUrl = buildNaverSearchUrl(q);
     }
 
-    if (lat != null && lng != null && !isNaN(lat) && !isNaN(lng)) {
-      const { x, y } = toWebMercator(lat, lng);
-      const sep = rawUrl.includes('?') ? '&' : '?';
-      if (!/[?&]c=/.test(rawUrl)) {
-        return `${rawUrl}${sep}c=${x},${y},16,0,0,0,dh`;
-      }
-    }
-    return rawUrl;
+    // 清除既有的 c= 參數，改套用 Naver Map v5 實測可正確縮放並開左側資訊欄的 5 參數格式
+    rawUrl = rawUrl.replace(/([?&])c=[^&]*&?/g, '$1').replace(/[?&]$/, '');
+    const isPlaceEntry = rawUrl.includes('/p/entry/place/');
+    const zoomParam = isPlaceEntry ? 'c=17.00,0,0,0,dh' : 'c=16.00,0,0,0,dh';
+    const sep = rawUrl.includes('?') ? '&' : '?';
+    return `${rawUrl}${sep}${zoomParam}`;
   }
 
   function buildNaverPrevDirectionsUrl(fromStop, toStop) {
@@ -1543,7 +1547,15 @@
     if (!remoteState || !Array.isArray(remoteState.days)) return localState;
     const merged = clone(localState);
 
-    // 合併每個關卡的完成狀態、最新時間戳、回憶筆記與實拍相片索引
+    // 合併已刪除的費用 ID (墓碑紀錄)
+    const deletedExp = { ...((merged.deletedIds && merged.deletedIds.expenses) || {}) };
+    const rDeletedExp = (remoteState.deletedIds && remoteState.deletedIds.expenses) || {};
+    Object.keys(rDeletedExp).forEach((id) => {
+      deletedExp[id] = Math.max(Number(deletedExp[id]) || 0, Number(rDeletedExp[id]) || 0);
+    });
+    merged.deletedIds = { expenses: deletedExp };
+
+    // 合併每個關卡的完成狀態（Last-Write-Wins：誰最後操作聽誰的，關掉不會復活）
     merged.days.forEach((d) => {
       const rDay = remoteState.days.find((x) => x.id === d.id);
       if (!rDay) return;
@@ -1552,9 +1564,17 @@
         (d[listName] || []).forEach((s) => {
           const rStop = rArr.find((x) => x.id === s.id);
           if (!rStop) return;
-          if (rStop.cleared && !s.cleared) s.cleared = true;
-          if (rStop.completedAt && (!s.completedAt || rStop.completedAt > s.completedAt)) {
-            s.completedAt = rStop.completedAt;
+          const lTs = Number(s.clearedUpdatedAt) || 0;
+          const rTs = Number(rStop.clearedUpdatedAt) || 0;
+          if (rTs > lTs) {
+            s.cleared = Boolean(rStop.cleared);
+            s.completedAt = rStop.completedAt || '';
+            s.clearedUpdatedAt = rTs;
+          } else if (lTs === 0 && rTs === 0) {
+            if (rStop.cleared && !s.cleared) s.cleared = true;
+            if (rStop.completedAt && (!s.completedAt || rStop.completedAt > s.completedAt)) {
+              s.completedAt = rStop.completedAt;
+            }
           }
           if (rStop.diaryNote && !s.diaryNote) s.diaryNote = rStop.diaryNote;
           else if (rStop.diaryNote && s.diaryNote && rStop.diaryNote !== s.diaryNote && !s.diaryNote.includes(rStop.diaryNote)) {
@@ -1571,14 +1591,28 @@
       });
     });
 
-    merged.expenses = mergeListsById(merged.expenses, remoteState.expenses);
+    merged.expenses = mergeListsById(merged.expenses, remoteState.expenses).filter((ex) => !deletedExp[ex.id]);
     merged.polaroids = mergeListsById(merged.polaroids, remoteState.polaroids);
     merged.koreanCards = mergeListsById(merged.koreanCards, remoteState.koreanCards);
     if (Array.isArray(remoteState.guides)) {
+      const localGuidesMap = new Map((localState.guides || []).map((g) => [g.id, g]));
       merged.guides = mergeListsById(merged.guides, remoteState.guides);
       merged.guides.forEach((g) => {
+        const lg = localGuidesMap.get(g.id);
         const rg = remoteState.guides.find((x) => x.id === g.id);
-        if (rg && rg.checked) g.checked = true;
+        if (lg && rg) {
+          const lTs = Number(lg.checkedUpdatedAt) || 0;
+          const rTs = Number(rg.checkedUpdatedAt) || 0;
+          if (rTs > lTs) {
+            g.checked = Boolean(rg.checked);
+            g.checkedUpdatedAt = rTs;
+          } else if (lTs > rTs) {
+            g.checked = Boolean(lg.checked);
+            g.checkedUpdatedAt = lTs;
+          } else if (lTs === 0 && rTs === 0 && rg.checked) {
+            g.checked = true;
+          }
+        }
       });
     }
     return normalizeLoadedState(merged);
@@ -1712,7 +1746,20 @@
     if (downloaded) hydrateVisibleStopPhotos();
   }
 
+  function scheduleQuickSync() {
+    if (!state || !state.syncConfig || !state.syncConfig.enabled || !state.syncConfig.firebaseDbUrl) return;
+    if (quickSyncTimer) clearTimeout(quickSyncTimer);
+    quickSyncTimer = setTimeout(() => {
+      quickSyncTimer = null;
+      runFirebaseSync();
+    }, 800);
+  }
+
   async function runFirebaseSync() {
+    if (isSyncing) {
+      pendingSync = true;
+      return;
+    }
     const cfg = state.syncConfig || {};
     const base = (cfg.firebaseDbUrl || '').trim().replace(/\/+$/, '');
     const room = (cfg.roomCode || 'busan-daegu-2026').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'busan-daegu-2026';
@@ -1721,6 +1768,7 @@
       updateSyncBadge();
       return;
     }
+    isSyncing = true;
     const endpoint = `${base}/travel_arcade_rooms/${room}.json`;
     if ($('#sync-status-text')) $('#sync-status-text').textContent = '🔄 同步合併中…';
     updateSyncBadge('🔄');
@@ -1747,6 +1795,12 @@
     } catch (_) {
       updateSyncBadge('⚠️');
       if ($('#sync-status-text')) $('#sync-status-text').textContent = '❌ 雲端連線失敗（請檢查 DB 網址或測試模式權限）';
+    } finally {
+      isSyncing = false;
+      if (pendingSync) {
+        pendingSync = false;
+        runFirebaseSync();
+      }
     }
   }
 
@@ -2100,7 +2154,13 @@
       }
 
       const btn = ev.target.closest('[data-action]');
-      if (!btn) return;
+      if (!btn) {
+        const card = ev.target.closest('.stop-card[data-stop-id]');
+        if (card && !ev.target.closest('button, a, input, select, textarea, label')) {
+          focusStopOnMap(card.dataset.stopId);
+        }
+        return;
+      }
       const action = btn.dataset.action;
       if (action === 'nav-from-gps') return;
       const id = btn.dataset.id;
@@ -2112,6 +2172,7 @@
         const target = day.stops.find((s) => s.id === id);
         if (!target) return;
         target.cleared = !target.cleared;
+        target.clearedUpdatedAt = Date.now();
         if (target.cleared) {
           target.completedAt = formatNowStamp();
         } else {
@@ -2122,16 +2183,19 @@
         saveState(false);
         renderHud();
         renderStageTab();
+        scheduleQuickSync();
         if (target.cleared) showToast(allDone ? `🎉 ${day.stageLabel} 全關卡 CLEAR！` : `★ 已完成並記錄最後時間戳 ${target.completedAt}`);
       } else if (action === 'stamp-now') {
         const target = findStopOrBackupById(id);
         if (!target) return;
         target.cleared = true;
         target.completedAt = formatNowStamp();
+        target.clearedUpdatedAt = Date.now();
         playSfx('coin');
         saveState(false);
         renderHud();
         renderStageTab();
+        scheduleQuickSync();
         showToast(`⏰ 已更新最後時間戳：${target.completedAt}`);
       } else if (action === 'open-expense') {
         playSfx('blip');
@@ -2180,12 +2244,15 @@
     $('#se-existing-list').addEventListener('click', (ev) => {
       const del = ev.target.closest('.se-del-btn');
       if (!del) return;
-      state.expenses = state.expenses.filter((x) => x.id !== del.dataset.expId);
+      const expId = del.dataset.expId;
+      state.deletedIds.expenses[expId] = Date.now();
+      state.expenses = state.expenses.filter((x) => x.id !== expId);
       saveState(true);
       renderHud();
       renderBudgetTab();
       renderStageTab();
       openStopExpenseModal($('#se-stopId').value);
+      scheduleQuickSync();
     });
     $('#stop-expense-form').addEventListener('submit', (ev) => {
       ev.preventDefault();
@@ -2211,6 +2278,7 @@
       renderBudgetTab();
       renderStageTab();
       openStopExpenseModal(stopId);
+      scheduleQuickSync();
       showToast('🪙 已記錄關卡花費並更新兩人分帳！');
     });
 
@@ -2242,6 +2310,7 @@
       }
       if (!stop.cleared) stop.cleared = true;
       stop.completedAt = formatNowStamp();
+      stop.clearedUpdatedAt = Date.now();
       $('#ck-cleared').checked = true;
       $('#ck-completedAt').value = stop.completedAt;
       saveState(false);
@@ -2249,6 +2318,7 @@
       await renderCheckinPhotosGrid(stop);
       renderHud();
       renderStageTab();
+      scheduleQuickSync();
       ev.target.value = '';
       showToast('✅ 相片已安全儲存，將會收錄於分享 PDF！');
     });
@@ -2280,6 +2350,7 @@
       const ctx = findStopContextById($('#ck-stopId').value);
       if (!ctx) return;
       ctx.stop.cleared = $('#ck-cleared').checked;
+      ctx.stop.clearedUpdatedAt = Date.now();
       ctx.stop.completedAt = ctx.stop.cleared ? ($('#ck-completedAt').value.trim() || formatNowStamp()) : '';
       ctx.stop.diaryNote = $('#ck-diaryNote').value.trim();
       $('#checkin-modal').classList.add('hidden');
@@ -2287,6 +2358,7 @@
       playSfx('clear');
       renderHud();
       renderStageTab();
+      scheduleQuickSync();
     });
 
     // PDF 匯出中心事件
@@ -2548,9 +2620,11 @@
 
       if (act === 'toggle') {
         item.checked = !item.checked;
+        item.checkedUpdatedAt = Date.now();
         saveState(false);
         playSfx(item.checked ? 'coin' : 'blip');
         renderGuidesTab();
+        scheduleQuickSync();
       } else if (act === 'edit') {
         openGuideModal(item);
       } else if (act === 'delete') {
@@ -2724,9 +2798,12 @@
     $('#expenses-list').addEventListener('click', (ev) => {
       const del = ev.target.closest('.del-exp-btn');
       if (!del) return;
-      state.expenses = state.expenses.filter((x) => x.id !== del.dataset.id);
+      const expId = del.dataset.id;
+      state.deletedIds.expenses[expId] = Date.now();
+      state.expenses = state.expenses.filter((x) => x.id !== expId);
       saveState(true);
       renderAll();
+      scheduleQuickSync();
     });
 
     // TAB 6: 韓文技能卡
