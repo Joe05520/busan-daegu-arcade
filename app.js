@@ -931,7 +931,7 @@
               <span class="badge-px">${CATEGORY_LABELS[s.category] || '📍 景點'}</span>
               ${s.isKey ? '<span class="badge-px badge-key">★ 主線</span>' : ''}
               ${s.isReserved ? '<span class="badge-px badge-res">🎫 預約/候位</span>' : ''}
-              ${s.completedAt ? `<span class="badge-px badge-time">⏰ ${escHtml(s.completedAt)}</span>` : ''}
+              ${s.completedAt ? `<button class="badge-px badge-time" data-action="stamp-now" data-id="${escHtml(s.id)}" type="button" style="cursor:pointer;" title="點擊直接更新為現在時間">⏰ ${escHtml(s.completedAt)}</button>` : ''}
               ${recordedTwd > 0 ? `<span class="badge-px badge-coin">🪙 已記 NT$ ${recordedTwd.toLocaleString()} (${stopExps.length}筆)</span>` : (costText ? `<span class="badge-px">${costText}</span>` : '')}
             </div>
           </div>
@@ -2086,7 +2086,7 @@
         const target = day.stops.find((s) => s.id === id);
         if (!target) return;
         target.cleared = !target.cleared;
-        if (target.cleared && !target.completedAt) {
+        if (target.cleared) {
           target.completedAt = formatNowStamp();
         }
         const allDone = getVisibleStopsForDay(day).every((s) => s.cleared);
@@ -2094,7 +2094,17 @@
         saveState(false);
         renderHud();
         renderStageTab();
-        if (target.cleared) showToast(allDone ? `🎉 ${day.stageLabel} 全關卡 CLEAR！` : `★ 已完成並記錄時間戳 ${target.completedAt}`);
+        if (target.cleared) showToast(allDone ? `🎉 ${day.stageLabel} 全關卡 CLEAR！` : `★ 已完成並記錄最後時間戳 ${target.completedAt}`);
+      } else if (action === 'stamp-now') {
+        const target = findStopOrBackupById(id);
+        if (!target) return;
+        target.cleared = true;
+        target.completedAt = formatNowStamp();
+        playSfx('coin');
+        saveState(false);
+        renderHud();
+        renderStageTab();
+        showToast(`⏰ 已更新最後時間戳：${target.completedAt}`);
       } else if (action === 'open-expense') {
         playSfx('blip');
         openStopExpenseModal(id);
@@ -2203,7 +2213,7 @@
         });
       }
       if (!stop.cleared) stop.cleared = true;
-      if (!stop.completedAt) stop.completedAt = formatNowStamp();
+      stop.completedAt = formatNowStamp();
       $('#ck-cleared').checked = true;
       $('#ck-completedAt').value = stop.completedAt;
       saveState(false);
