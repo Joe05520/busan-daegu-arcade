@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRAVEL ARCADE｜釜山・大邱 兩人同行遊戲儀表板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700;900&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="arcade-bg" aria-hidden="true"></div>
+
+  <div class="arcade-shell">
+    <!-- 頂部街機燈箱 -->
+    <header class="arcade-marquee">
+      <div class="marquee-left">
+        <div class="led-group" aria-hidden="true">
+          <span class="led led-pink"></span>
+          <span class="led led-yellow"></span>
+          <span class="led led-sky"></span>
+        </div>
+        <div>
+          <div class="pixel-badge">TRAVEL ARCADE // 12/16 CO-OP EDITION</div>
+          <h1 id="header-trip-title">釜山 × 大邱 4D3N 兩人闖關大冒險</h1>
+          <p id="header-trip-sub" class="marquee-sub">韓國｜釜山・大邱 · 2026-12-16 ~ 12-19 · 2 PLAYERS</p>
+        </div>
+      </div>
+
+      <div class="marquee-actions">
+        <button id="btn-open-pdf-export" class="arcade-btn btn-yellow btn-sm" type="button" title="匯出不含算錢紀錄的分享用 PDF">
+          📄 匯出分享 PDF
+        </button>
+        <button id="btn-open-sync" class="arcade-btn btn-sky btn-sm" type="button" title="兩人進度合併與即時雲端同步設定">
+          🔄 雙人同步 <span id="sync-badge-pill" class="sync-badge-pill">本機</span>
+        </button>
+        <button id="btn-sfx" class="arcade-btn btn-cream btn-sm" type="button" title="切換 8-bit 音效">
+          <span id="sfx-icon">🔊</span> 音效 ON
+        </button>
+        <button id="btn-export-json" class="arcade-btn btn-cream btn-sm" type="button" title="匯出完整存檔 JSON">
+          💾 存檔
+        </button>
+        <label class="arcade-btn btn-cream btn-sm file-label" title="匯入 JSON 存檔（可選擇智慧合併或覆蓋）">
+          📂 匯入
+          <input id="input-import-json" type="file" accept="application/json,.json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <!-- 遊戲 HUD 狀態列 -->
+    <section class="hud-bar" aria-label="遊戲狀態欄">
+      <div class="hud-card">
+        <span class="hud-label">♥ PLAYER HP</span>
+        <div id="hud-hearts" class="hud-hearts" title="行程準備度與體力"></div>
+        <span id="hud-players-text" class="hud-sub">2P 合作模式</span>
+      </div>
+
+      <div class="hud-card hud-card-wide">
+        <div class="hud-row">
+          <span class="hud-label">★ QUEST XP // 通關進度</span>
+          <span id="hud-clear-text" class="hud-value-px">0 / 0 CLEAR</span>
+        </div>
+        <div class="xp-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="hud-xp-fill" class="xp-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="hud-card">
+        <span class="hud-label">🪙 COIN // 預算餘額</span>
+        <div id="hud-budget-text" class="hud-value">NT$ 50,000</div>
+        <span id="hud-budget-sub" class="hud-sub">已登記 NT$ 0</span>
+      </div>
+
+      <div class="hud-card">
+        <span class="hud-label">⏰ STAGE TIMER</span>
+        <div id="hud-countdown" class="hud-value">READY!</div>
+        <span id="hud-date-range" class="hud-sub">12/16 – 12/19</span>
+      </div>
+    </section>
+
+    <!-- 主螢幕外框 -->
+    <main class="screen-bezel">
+      <!-- 螢幕內主要分頁導覽（6 大模組） -->
+      <nav class="main-tabs" role="tablist" aria-label="儀表板功能分頁">
+        <button class="tab-btn active" data-tab="stage" role="tab" aria-selected="true" type="button">
+          <span class="tab-en">STAGE &amp; MAP</span>
+          <span class="tab-zh">🎮 關卡地圖</span>
+        </button>
+        <button class="tab-btn" data-tab="config" role="tab" aria-selected="false" type="button">
+          <span class="tab-en">01 / CONFIG</span>
+          <span class="tab-zh">⚙️ 旅行設定</span>
+        </button>
+        <button class="tab-btn" data-tab="guides" role="tab" aria-selected="false" type="button">
+          <span class="tab-en">LOOT &amp; GUIDE</span>
+          <span class="tab-zh">🛍️ 攻略採買</span>
+        </button>
+        <button class="tab-btn" data-tab="polaroid" role="tab" aria-selected="false" type="button">
+          <span class="tab-en">POLAROID WALL</span>
+          <span class="tab-zh">📸 拍立得牆</span>
+        </button>
+        <button class="tab-btn" data-tab="budget" role="tab" aria-selected="false" type="button">
+          <span class="tab-en">COIN LEDGER</span>
+          <span class="tab-zh">🪙 金幣帳本</span>
+        </button>
+        <button class="tab-btn" data-tab="korean" role="tab" aria-selected="false" type="button">
+          <span class="tab-en">KOREAN CARDS</span>
+          <span class="tab-zh">💬 韓文技能卡</span>
+        </button>
+      </nav>
+
+      <!-- TAB 1: 關卡地圖 -->
+      <section id="tab-stage" class="tab-panel active" role="tabpanel">
+        <div class="stage-selector-bar">
+          <div id="stage-tabs-container" class="stage-pills"></div>
+          <div class="stage-meta-actions">
+            <button id="btn-add-day" class="arcade-btn btn-cream btn-xs" type="button">＋ 新增天數</button>
+          </div>
+        </div>
+
+        <div class="stage-banner retro-window">
+          <div class="window-titlebar">
+            <span id="stage-window-title" class="window-title">STAGE 01 // 2026-12-16 週三 WED</span>
+            <div class="window-dots"><span></span><span></span><span></span></div>
+          </div>
+          <div class="stage-banner-body">
+            <div class="stage-banner-info">
+              <div class="stage-area-pill" id="stage-area-label">BUSAN · 金海機場 ↔ 釜岩・西面</div>
+              <h2 id="stage-day-title">兩人金海落地，西面吃宵夜採買</h2>
+              <p id="stage-day-summary" class="stage-summary"></p>
+            </div>
+            <div class="stage-banner-controls">
+              <div id="variant-switcher" class="variant-switcher hidden"></div>
+              <div class="stop-actions">
+                <button id="btn-export-day-pdf" class="arcade-btn btn-yellow btn-xs" type="button">📄 匯出本日 PDF</button>
+                <button id="btn-edit-day-info" class="arcade-btn btn-cream btn-xs" type="button">✏️ 編輯本日資訊</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-grid">
+          <div class="retro-window map-window">
+            <div class="window-titlebar bar-sky">
+              <span class="window-title">WORLD MAP // NAVER MAP 附近縮放＆雙導航</span>
+              <span id="map-pin-count" class="window-chip">0 PINS</span>
+            </div>
+            <div class="map-toolbar">
+              <button id="btn-fit-map" class="arcade-btn btn-yellow btn-xs" type="button">🎯 對焦今日範圍</button>
+              <button id="btn-toggle-backups-map" class="arcade-btn btn-cream btn-xs" type="button">❓ 顯示備案點位：開</button>
+              <button id="btn-pick-on-map" class="arcade-btn btn-sky btn-xs" type="button">📍 點地圖新增景點</button>
+            </div>
+            <div id="pick-banner" class="pick-banner hidden">
+              🎯 選點模式開啟中：請直接在地圖上點擊欲新增景點的位置
+              <button id="btn-cancel-pick" class="arcade-btn btn-cream btn-xs" type="button">取消</button>
+            </div>
+            <div class="map-stage-box">
+              <div id="arcade-map" aria-label="當日旅行範圍互動地圖"></div>
+              <div id="offline-map-fallback" class="offline-map hidden"></div>
+            </div>
+            <div class="map-legend">
+              <span><i class="dot dot-main"></i> 主線關卡</span>
+              <span><i class="dot dot-clear"></i> 已通關 ★</span>
+              <span><i class="dot dot-backup"></i> 備案點位</span>
+              <span><i class="dot dot-naver"></i> NAVER 縮放 / 上一站導航 / 目前位置導航</span>
+            </div>
+          </div>
+
+          <div class="retro-window quest-window">
+            <div class="window-titlebar bar-yellow">
+              <span class="window-title">STAGE QUESTS // 主線關卡・備案・小紅書</span>
+              <button id="btn-add-stop" class="arcade-btn btn-sky btn-xs" type="button">＋ 新增關卡/餐食</button>
+            </div>
+            <div class="quest-scroll">
+              <div id="stops-list" class="stops-list"></div>
+
+              <div class="backup-section">
+                <div class="backup-header">
+                  <span>🗂️ 本日備案＆餐食備選 (B-PLAN)</span>
+                  <button id="btn-add-backup" class="arcade-btn btn-cream btn-xs" type="button">＋ 新增備案</button>
+                </div>
+                <div id="backups-list" class="backups-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 01｜旅行基本設定 -->
+      <section id="tab-config" class="tab-panel" role="tabpanel">
+        <div class="config-topbar retro-window">
+          <div class="window-titlebar bar-yellow">
+            <span class="window-title">01｜TRAVEL CONFIG // 預設套用 12/16 兩人同行 PDF 並可自由編輯</span>
+            <span class="window-chip">AUTO-SAVED</span>
+          </div>
+          <div class="config-preset-bar">
+            <div class="preset-info">
+              <strong>目前套用版本：</strong>
+              <span id="active-preset-label">12/16 兩人同時出發定案版 (PDF)</span>
+            </div>
+            <div class="preset-buttons">
+              <button id="btn-reset-default" class="arcade-btn btn-pink btn-xs" type="button">↺ 重置為 12/16 PDF 預設值</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="config-grid">
+          <div class="retro-window">
+            <div class="window-titlebar bar-sky">
+              <span class="window-title">BASIC INFO // 國家城市・日期・旅伴・預算</span>
+            </div>
+            <div class="window-body form-grid">
+              <label class="field-box full">
+                <span>遊戲標題 (Trip Title)</span>
+                <input id="cfg-tripTitle" type="text" />
+              </label>
+              <label class="field-box full">
+                <span>旅遊國家及城市 (Country &amp; Cities)</span>
+                <input id="cfg-countryCity" type="text" />
+              </label>
+              <label class="field-box">
+                <span>出發日期 (Start Date)</span>
+                <input id="cfg-startDate" type="date" />
+              </label>
+              <label class="field-box">
+                <span>回程日期 (End Date)</span>
+                <input id="cfg-endDate" type="date" />
+              </label>
+              <label class="field-box">
+                <span>旅行天數 (Days)</span>
+                <input id="cfg-daysCount" type="number" min="1" max="30" />
+              </label>
+              <label class="field-box">
+                <span>住宿晚數 (Nights)</span>
+                <input id="cfg-nightsCount" type="number" min="0" max="29" />
+              </label>
+              <label class="field-box">
+                <span>旅伴人數 (Players)</span>
+                <input id="cfg-travelersCount" type="number" min="1" max="20" />
+              </label>
+              <label class="field-box">
+                <span>玩家 1 暱稱（記帳用）</span>
+                <input id="cfg-boyName" type="text" />
+              </label>
+              <label class="field-box">
+                <span>玩家 2 暱稱（記帳用）</span>
+                <input id="cfg-girlName" type="text" />
+              </label>
+              <label class="field-box">
+                <span>總預算目標 (TWD)</span>
+                <input id="cfg-totalBudgetTwd" type="number" min="0" step="100" />
+              </label>
+              <label class="field-box">
+                <span>韓元匯率 (1 KRW → TWD)</span>
+                <input id="cfg-exchangeRate" type="number" step="0.00001" min="0.001" />
+              </label>
+              <label class="field-box">
+                <span>回程抵台註記</span>
+                <input id="cfg-returnArrivalNote" type="text" />
+              </label>
+              <label class="field-box full">
+                <span>旅伴名單與同行備註 (Companions)</span>
+                <textarea id="cfg-companions" rows="2"></textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="retro-window">
+            <div class="window-titlebar bar-yellow">
+              <span class="window-title">BASE CAMP // 住宿資訊與計程車地址卡</span>
+            </div>
+            <div class="window-body form-grid">
+              <label class="field-box">
+                <span>飯店名稱</span>
+                <input id="hotel-name" type="text" />
+              </label>
+              <label class="field-box">
+                <span>韓文名稱</span>
+                <input id="hotel-koreanName" type="text" />
+              </label>
+              <label class="field-box">
+                <span>入住日期</span>
+                <input id="hotel-checkIn" type="date" />
+              </label>
+              <label class="field-box">
+                <span>退房日期</span>
+                <input id="hotel-checkOut" type="date" />
+              </label>
+              <label class="field-box">
+                <span>房型</span>
+                <input id="hotel-roomType" type="text" />
+              </label>
+              <label class="field-box">
+                <span>訂房編號 / 住客</span>
+                <input id="hotel-bookingId" type="text" />
+              </label>
+              <label class="field-box full">
+                <span>韓文地址</span>
+                <input id="hotel-address" type="text" />
+              </label>
+              <label class="field-box">
+                <span>地鐵站路線提示</span>
+                <input id="hotel-stationTip" type="text" />
+              </label>
+              <label class="field-box">
+                <span>飯店電話</span>
+                <input id="hotel-phone" type="text" />
+              </label>
+              <label class="field-box full">
+                <span>NAVER Map 連結</span>
+                <div class="inline-input">
+                  <input id="hotel-naverUrl" type="url" />
+                  <a id="hotel-naver-open" class="arcade-btn btn-naver btn-xs" target="_blank" rel="noopener">NAVER 開啟</a>
+                </div>
+              </label>
+              <label class="field-box full">
+                <span>入住／退房／寄物備註</span>
+                <textarea id="hotel-notes" rows="2"></textarea>
+              </label>
+              <div class="field-box full">
+                <span>🚕 飯店韓文地址卡（可給計程車司機看／一鍵複製）</span>
+                <textarea id="hotel-taxiCardText" rows="3"></textarea>
+                <div class="btn-row-right">
+                  <button id="btn-copy-taxi" class="arcade-btn btn-sky btn-xs" type="button">📋 複製韓文地址卡</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="retro-window">
+            <div class="window-titlebar bar-sky">
+              <span class="window-title">FLIGHTS &amp; KTX // 航班與城際車票</span>
+              <button id="btn-add-flight" class="arcade-btn btn-yellow btn-xs" type="button">＋ 新增航班/車票</button>
+            </div>
+            <div id="flights-container" class="window-body stack-list"></div>
+          </div>
+
+          <div class="retro-window">
+            <div class="window-titlebar bar-yellow">
+              <span class="window-title">PLAYSTYLE // 旅遊偏好與注意事項</span>
+            </div>
+            <div class="window-body">
+              <div id="preferences-chips" class="pref-chips"></div>
+              <div class="inline-input mt-sm">
+                <input id="input-new-pref" type="text" placeholder="新增偏好標籤（例如：愛逛文創雜貨、不吃辣…）" />
+                <button id="btn-add-pref" class="arcade-btn btn-sky btn-xs" type="button">＋ 加入標籤</button>
+              </div>
+              <label class="field-box full mt-sm">
+                <span>詳細旅遊偏好與禁忌規則</span>
+                <textarea id="cfg-preferenceNotes" rows="3"></textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="retro-window full-span">
+            <div class="window-titlebar bar-sky">
+              <span class="window-title">CONFIRMED &amp; BACKUP MATRIX // 已確定景點、預約行程與餐食（含備案）總覽</span>
+              <span id="matrix-count-chip" class="window-chip">0 ITEMS</span>
+            </div>
+            <div class="window-body">
+              <div class="matrix-filters">
+                <button class="arcade-btn btn-yellow btn-xs filter-matrix active" data-filter="all" type="button">全部</button>
+                <button class="arcade-btn btn-cream btn-xs filter-matrix" data-filter="reserved" type="button">⭐ 已預約 / 重點</button>
+                <button class="arcade-btn btn-cream btn-xs filter-matrix" data-filter="food" type="button">🍽️ 餐食 / 咖啡</button>
+                <button class="arcade-btn btn-cream btn-xs filter-matrix" data-filter="backup" type="button">🗂️ 僅看備案</button>
+              </div>
+              <div id="confirmed-matrix" class="matrix-table-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 便利超商 / Olive Young / 市場 / 草莓攻略＆採買 -->
+      <section id="tab-guides" class="tab-panel" role="tabpanel">
+        <div class="retro-window">
+          <div class="window-titlebar bar-yellow">
+            <span class="window-title">SHOPPING &amp; MARKET GUIDES // 便利超商・Olive Young・超市・市場草莓・咖啡攻略</span>
+            <div class="stop-actions">
+              <span id="guides-progress-chip" class="window-chip">0 / 0 LOOT</span>
+              <button id="btn-add-guide" class="arcade-btn btn-sky btn-xs" type="button">＋ 新增攻略項目</button>
+            </div>
+          </div>
+
+          <div class="guide-toolbar">
+            <div class="stage-pills" id="guide-cat-filters">
+              <button class="stage-pill active" data-guide-cat="all" type="button">全部攻略</button>
+              <button class="stage-pill" data-guide-cat="cvs" type="button">🏪 便利超商</button>
+              <button class="stage-pill" data-guide-cat="oliveyoung" type="button">💚 Olive Young</button>
+              <button class="stage-pill" data-guide-cat="mart" type="button">🛒 樂天＆Emart超市</button>
+              <button class="stage-pill" data-guide-cat="market" type="button">🍓 草莓＆傳統市場</button>
+              <button class="stage-pill" data-guide-cat="cafe" type="button">☕ 連鎖咖啡＆ISAAC</button>
+            </div>
+            <input id="guide-search-input" class="guide-search" type="text" placeholder="🔍 搜尋關鍵字（例：YOZM、VT、草莓、帝王蟹、藥菓…）" />
+          </div>
+
+          <div id="guides-grid" class="guide-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 拍立得拼貼牆 -->
+      <section id="tab-polaroid" class="tab-panel" role="tabpanel">
+        <div class="retro-window">
+          <div class="window-titlebar bar-yellow">
+            <span class="window-title">K-COLLAGE POLAROID WALL // 韓系拍立得景點拼貼牆</span>
+            <button id="btn-add-polaroid" class="arcade-btn btn-sky btn-xs" type="button">＋ 新增拍立得</button>
+          </div>
+          <div class="polaroid-toolbar">
+            <div id="polaroid-filters" class="stage-pills"></div>
+            <span class="polaroid-tip">💡 點擊相片可換圖、點擊編輯可修改文字、貼紙與紙膠帶</span>
+          </div>
+          <div id="polaroid-wall" class="polaroid-wall"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: 金幣帳本與雙人結算 -->
+      <section id="tab-budget" class="tab-panel" role="tabpanel">
+        <div class="budget-layout">
+          <div class="retro-window full-span">
+            <div class="window-titlebar bar-sky">
+              <span class="window-title">2P SETTLEMENT // 兩人代墊統計與分帳結算</span>
+              <span class="window-chip">AUTO SPLIT</span>
+            </div>
+            <div id="settlement-panel" class="window-body"></div>
+          </div>
+
+          <div class="retro-window">
+            <div class="window-titlebar bar-yellow">
+              <span class="window-title">COIN STATUS &amp; CONVERTER // 預算總覽與匯率試算</span>
+            </div>
+            <div class="window-body">
+              <div id="budget-summary-cards" class="budget-kpis"></div>
+              <div class="converter-box">
+                <div class="converter-title">🪙 即時韓元 ⇄ 台幣換算機</div>
+                <div class="converter-row">
+                  <label class="field-box">
+                    <span>韓元 (KRW ₩)</span>
+                    <input id="conv-krw" type="number" value="50000" step="1000" />
+                  </label>
+                  <span class="conv-arrow">⇄</span>
+                  <label class="field-box">
+                    <span>台幣 (TWD NT$)</span>
+                    <input id="conv-twd" type="number" step="10" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="retro-window">
+            <div class="window-titlebar bar-sky">
+              <span class="window-title">CATEGORY BUDGET // 預算分類分配（可編輯）</span>
+              <button id="btn-add-budget-cat" class="arcade-btn btn-yellow btn-xs" type="button">＋ 新增分類</button>
+            </div>
+            <div id="budget-categories-list" class="window-body stack-list"></div>
+          </div>
+
+          <div class="retro-window full-span">
+            <div class="window-titlebar bar-yellow">
+              <span class="window-title">EXPENSE LOG // 實付與預估記帳明細</span>
+              <button id="btn-add-expense" class="arcade-btn btn-sky btn-xs" type="button">＋ 記一筆花費</button>
+            </div>
+            <div id="expenses-list" class="window-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: 韓文技能卡 -->
+      <section id="tab-korean" class="tab-panel" role="tabpanel">
+        <div class="retro-window">
+          <div class="window-titlebar bar-sky">
+            <span class="window-title">KOREAN SKILL CARDS // 點餐、退稅、問蟹價、寄箱韓文卡</span>
+            <button id="btn-add-korean" class="arcade-btn btn-yellow btn-xs" type="button">＋ 新增韓文卡</button>
+          </div>
+          <div id="korean-cards-list" class="window-body korean-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部復古遊戲機手把控制列 -->
+    <footer class="console-deck" aria-label="遊戲機實體快捷控制區">
+      <div class="deck-left">
+        <div class="joystick-deco" title="街機搖桿裝飾">
+          <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+            <rect x="8" y="42" width="48" height="14" fill="#18181B" />
+            <rect x="12" y="45" width="40" height="8" fill="#4AA8E8" />
+            <rect x="28" y="22" width="8" height="22" fill="#E5E7EB" stroke="#18181B" stroke-width="3" />
+            <circle cx="32" cy="18" r="13" fill="#FF5C77" stroke="#18181B" stroke-width="3" />
+            <rect x="25" y="11" width="5" height="5" fill="#FFFDF2" />
+          </svg>
+        </div>
+
+        <div class="dpad" aria-label="方向鍵快捷操作">
+          <button id="dpad-up" class="dpad-btn dpad-up" type="button" title="上一個地圖點位 (↑)">▲</button>
+          <button id="dpad-left" class="dpad-btn dpad-left" type="button" title="前一天 Stage (←)">◄</button>
+          <div class="dpad-center" aria-hidden="true"></div>
+          <button id="dpad-right" class="dpad-btn dpad-right" type="button" title="下一天 Stage (→)">►</button>
+          <button id="dpad-down" class="dpad-btn dpad-down" type="button" title="下一個地圖點位 (↓)">▼</button>
+        </div>
+      </div>
+
+      <div class="deck-center">
+        <div class="pill-buttons">
+          <button id="btn-console-select" class="pill-btn" type="button">
+            <span>SELECT</span>
+            <small>備案開關</small>
+          </button>
+          <button id="btn-console-start" class="pill-btn" type="button">
+            <span>START</span>
+            <small>對焦地圖</small>
+          </button>
+        </div>
+        <div class="speaker-grill" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="deck-right">
+        <button id="btn-console-b" class="ab-btn ab-b" type="button" title="B 鍵：前往攻略與採買">
+          <strong>B</strong>
+          <small>攻略</small>
+        </button>
+        <button id="btn-console-a" class="ab-btn ab-a" type="button" title="A 鍵：快速新增本日景點">
+          <strong>A</strong>
+          <small>＋景點</small>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 編輯/新增景點視窗 Modal -->
+  <div id="stop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stop-modal-title">
+    <div class="retro-window modal-box">
+      <div class="window-titlebar bar-sky">
+        <span id="stop-modal-title" class="window-title">EDIT QUEST // 編輯景點 / 餐食 / 備案</span>
+        <button id="close-stop-modal" class="arcade-btn btn-pink btn-xs" type="button">✕</button>
+      </div>
+      <form id="stop-form" class="window-body form-grid">
+        <input id="sf-id" type="hidden" />
+        <input id="sf-listType" type="hidden" />
+        <label class="field-box">
+          <span>時間 / 備註時段</span>
+          <input id="sf-time" type="text" placeholder="例如 11:55–13:15" required />
+        </label>
+        <label class="field-box">
+          <span>類別</span>
+          <select id="sf-category">
+            <option value="spot">📍 景點觀光</option>
+            <option value="food">🍽️ 餐食宵夜</option>
+            <option value="cafe">☕ 咖啡休息</option>
+            <option value="shop">🛍️ 採買逛街</option>
+            <option value="hotel">🏨 飯店住宿</option>
+            <option value="transit">🚄 機場交通</option>
+          </select>
+        </label>
+        <label class="field-box full">
+          <span>景點／店家名稱</span>
+          <input id="sf-title" type="text" required placeholder="例如：新東亞市場 85 號清蒸帝王蟹" />
+        </label>
+        <label class="field-box full">
+          <span>韓文店名／地址（可選）</span>
+          <input id="sf-koreanName" type="text" placeholder="例如：신동아수산물종합시장 85호" />
+        </label>
+        <label class="field-box">
+          <span>預估韓元花費 (₩)</span>
+          <input id="sf-costKrw" type="number" min="0" step="500" value="0" />
+        </label>
+        <label class="field-box">
+          <span>分歧方案標籤</span>
+          <select id="sf-variantTag">
+            <option value="all">全方案共用</option>
+            <option value="A">僅方案 A</option>
+            <option value="B">僅方案 B</option>
+          </select>
+        </label>
+        <label class="field-box full">
+          <span>NAVER Map 連結（開啟時將自動縮放至該座標附近）</span>
+          <div class="inline-input">
+            <input id="sf-naverUrl" type="url" placeholder="https://map.naver.com/p/..." />
+            <button id="btn-gen-naver" class="arcade-btn btn-naver btn-xs" type="button">依名稱產生</button>
+          </div>
+        </label>
+        <label class="field-box full">
+          <span>📕 小紅書連結（實測筆記或關鍵字攻略）</span>
+          <div class="inline-input">
+            <input id="sf-xhsUrl" type="url" placeholder="https://www.xiaohongshu.com/..." />
+            <button id="btn-gen-xhs" class="arcade-btn btn-xhs btn-xs" type="button">依名稱產生</button>
+          </div>
+        </label>
+        <label class="field-box full">
+          <span>菜單 / 補充連結（可選）</span>
+          <input id="sf-menuUrl" type="url" placeholder="https://m.place.naver.com/..." />
+        </label>
+        <label class="field-box">
+          <span>緯度 Latitude</span>
+          <input id="sf-lat" type="number" step="0.00001" placeholder="35.1566" />
+        </label>
+        <label class="field-box">
+          <span>經度 Longitude</span>
+          <input id="sf-lng" type="number" step="0.00001" placeholder="129.0518" />
+        </label>
+        <div class="field-box full coord-helpers">
+          <button id="btn-geocode-osm" class="arcade-btn btn-cream btn-xs" type="button">🔍 依店名搜尋座標</button>
+          <button id="btn-pick-coord-modal" class="arcade-btn btn-sky btn-xs" type="button">🗺️ 回到地圖點選位置</button>
+          <label class="check-inline"><input id="sf-focusOnMap" type="checkbox" checked /> 納入當日地圖自動縮放範圍</label>
+        </div>
+        <label class="field-box full">
+          <span>🔄 對應備案連結（每行一筆，格式：備案名稱 | NAVER連結）</span>
+          <textarea id="sf-backupsText" rows="2" placeholder="備案：松亭三代豬肉湯飯 | https://map.naver.com/p/entry/place/11855738"></textarea>
+        </label>
+        <div class="field-box full check-row">
+          <label class="check-inline"><input id="sf-isKey" type="checkbox" /> ★ 標記為關鍵主線任務</label>
+          <label class="check-inline"><input id="sf-isReserved" type="checkbox" /> 🎫 已預約 / 需候位搶票</label>
+        </div>
+        <label class="field-box full">
+          <span>攻略備註與必點清單</span>
+          <textarea id="sf-notes" rows="3"></textarea>
+        </label>
+        <div class="field-box full btn-row-right">
+          <button id="btn-cancel-stop" class="arcade-btn btn-cream btn-sm" type="button">取消</button>
+          <button class="arcade-btn btn-yellow btn-sm" type="submit">💾 儲存關卡</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 新增/編輯攻略 Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="retro-window modal-box modal-sm">
+      <div class="window-titlebar bar-yellow">
+        <span class="window-title">GUIDE LOOT // 新增或編輯採買攻略</span>
+        <button id="close-guide-modal" class="arcade-btn btn-pink btn-xs" type="button">✕</button>
+      </div>
+      <form id="guide-form" class="window-body form-grid">
+        <input id="gf-id" type="hidden" />
+        <label class="field-box">
+          <span>攻略分類</span>
+          <select id="gf-category">
+            <option value="cvs">🏪 便利超商</option>
+            <option value="oliveyoung">💚 Olive Young</option>
+            <option value="mart">🛒 樂天＆Emart超市</option>
+            <option value="market">🍓 草莓＆傳統市場</option>
+            <option value="cafe">☕ 連鎖咖啡＆ISAAC</option>
+          </select>
+        </label>
+        <label class="field-box">
+          <span>參考價格</span>
+          <input id="gf-price" type="text" placeholder="約 ₩4,900" />
+        </label>
+        <label class="field-box full">
+          <span>商品／攻略標題</span>
+          <input id="gf-title" type="text" required />
+        </label>
+        <label class="field-box full">
+          <span>韓文品名</span>
+          <input id="gf-koreanName" type="text" />
+        </label>
+        <label class="field-box full">
+          <span>購買門市 / 地點</span>
+          <input id="gf-store" type="text" placeholder="例：GS25 / Olive Young 大邱 Town" />
+        </label>
+        <label class="field-box full">
+          <span>購買攻略與避雷提醒</span>
+          <textarea id="gf-tip" rows="2"></textarea>
+        </label>
+        <label class="field-box full">
+          <span>NAVER Map 連結</span>
+          <input id="gf-naverUrl" type="url" />
+        </label>
+        <label class="field-box full">
+          <span>小紅書連結</span>
+          <input id="gf-xhsUrl" type="url" />
+        </label>
+        <div class="field-box full btn-row-right">
+          <button id="btn-cancel-guide" class="arcade-btn btn-cream btn-sm" type="button">取消</button>
+          <button class="arcade-btn btn-yellow btn-sm" type="submit">💾 儲存攻略</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 編輯本日資訊 Modal -->
+  <div id="day-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="retro-window modal-box modal-sm">
+      <div class="window-titlebar bar-yellow">
+        <span class="window-title">STAGE INFO // 編輯本日關卡資訊</span>
+        <button id="close-day-modal" class="arcade-btn btn-pink btn-xs" type="button">✕</button>
+      </div>
+      <form id="day-form" class="window-body form-grid">
+        <label class="field-box">
+          <span>日期</span>
+          <input id="df-date" type="date" required />
+        </label>
+        <label class="field-box">
+          <span>星期顯示</span>
+          <input id="df-weekday" type="text" />
+        </label>
+        <label class="field-box full">
+          <span>關卡主標題</span>
+          <input id="df-title" type="text" required />
+        </label>
+        <label class="field-box full">
+          <span>地圖範圍標籤</span>
+          <input id="df-areaLabel" type="text" />
+        </label>
+        <label class="field-box full">
+          <span>本日摘要</span>
+          <textarea id="df-summary" rows="3"></textarea>
+        </label>
+        <div class="field-box full btn-row-right">
+          <button id="btn-delete-day" class="arcade-btn btn-pink btn-xs" type="button">🗑️ 刪除此天</button>
+          <button class="arcade-btn btn-yellow btn-sm" type="submit">💾 儲存本日設定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 拍立得編輯 Modal -->
+  <div id="polaroid-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="retro-window modal-box modal-sm">
+      <div class="window-titlebar bar-yellow">
+        <span class="window-title">POLAROID // 編輯拍立得相片</span>
+        <button id="close-polaroid-modal" class="arcade-btn btn-pink btn-xs" type="button">✕</button>
+      </div>
+      <form id="polaroid-form" class="window-body form-grid">
+        <input id="pf-id" type="hidden" />
+        <label class="field-box">
+          <span>關聯天數</span>
+          <select id="pf-dayId"></select>
+        </label>
+        <label class="field-box">
+          <span>日期浮水印</span>
+          <input id="pf-dateTag" type="text" placeholder="2026.12.18" />
+        </label>
+        <label class="field-box full">
+          <span>拍立得標題</span>
+          <input id="pf-title" type="text" required />
+        </label>
+        <label class="field-box">
+          <span>角落像素貼紙</span>
+          <select id="pf-sticker">
+            <option value="⭐">⭐ 星星</option>
+            <option value="💖">💖 愛心</option>
+            <option value="🪙">🪙 金幣</option>
+            <option value="🍓">🍓 草莓</option>
+            <option value="⚡">⚡ 閃電</option>
+            <option value="✨">✨ 閃亮</option>
+          </select>
+        </label>
+        <label class="field-box">
+          <span>紙膠帶樣式</span>
+          <select id="pf-tapeColor">
+            <option value="sky">天空藍格紋</option>
+            <option value="cream">奶油黃條紋</option>
+            <option value="pink">粉紅愛心膠帶</option>
+          </select>
+        </label>
+        <label class="field-box full">
+          <span>手寫感圖說</span>
+          <textarea id="pf-caption" rows="2"></textarea>
+        </label>
+        <label class="field-box full">
+          <span>上傳真實照片（自動壓縮儲存）或貼上圖片網址</span>
+          <input id="pf-file" type="file" accept="image/*" />
+          <input id="pf-imageSrc" type="text" placeholder="圖片網址或自動生成像素插畫" />
+        </label>
+        <label class="field-box full">
+          <span>NAVER Map 連結（可選）</span>
+          <input id="pf-naverUrl" type="url" />
+        </label>
+        <div class="field-box full btn-row-right">
+          <button id="btn-cancel-polaroid" class="arcade-btn btn-cream btn-sm" type="button">取消</button>
+          <button class="arcade-btn btn-yellow btn-sm" type="submit">💾 貼上拼貼牆</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 韓文全螢幕出示 Modal -->
+  <div id="korean-show-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="retro-window modal-box korean-big-box">
+      <div class="window-titlebar bar-sky">
+        <span id="kr-show-title" class="window-title">SHOW TO STAFF // 請直接給店員看</span>
+        <button id="close-korean-show" class="arcade-btn btn-pink btn-xs" type="button">✕ 關閉</button>
+      </div>
+      <div class="window-body korean-big-body">
+        <div id="kr-show-korean" class="korean-big-text"></div>
+        <div id="kr-show-meaning" class="korean-big-meaning"></div>
+        <button id="btn-copy-kr-big" class="arcade-btn btn-yellow btn-sm" type="button">📋 複製韓文</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 關卡專屬算錢記帳 Modal -->
+  <div id="stop-expense-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="se-modal-title">
+    <div class="retro-window modal-box">
+      <div class="window-titlebar bar-yellow">
+        <span id="se-modal-title" class="window-title">STAGE COIN // 關卡算錢＆分帳紀錄</span>
+        <button id="close-stop-expense" class="arcade-btn btn-pink btn-xs" type="button">✕</button>
+      </div>
+      <div class="window-body">
+        <div id="se-stop-banner" class="sub-card" style="margin-bottom:10px;"></div>
+        <div id="se-existing-list" class="stack-list" style="margin-bottom:12px;"></div>
+        <form id="stop-expense-form" class="sub-card form-grid">
+          <input id="se-stopId" type="hidden" />
+          <input id="se-dayId" type="hidden" />
+          <label class="field-box full">
+            <span>消費品項 / 備註</span>
+            <input id="se-title" type="text" required placeholder="例：辣炒章魚兩人份＋白飯" />
+          </label>
+          <label class="field-box">
+            <span>金額</span>
+            <input id="se-amount" type="number" min="0" step="10" required />
+          </label>
+          <label class="field-box">
+            <span>幣別</span>
+            <select id="se-currency">
+              <option value="KRW">KRW ₩ (韓元)</option>
+              <option value="TWD">TWD NT$ (台幣)</option>
+            </select>
+          </label>
+          <label class="field-box">
+            <span>誰先付錢</span>
+            <select id="se-payer">
+              <option value="boy">👦 男方代墊</option>
+              <option value="girl">👧 女方代墊</option>
+              <option value="shared">🪙 共同錢包/公費</option>
+            </select>
+          </label>
+          <label class="field-box">
+            <span>如何分攤</span>
+            <select id="se-split">
+              <option value="even">🤝 兩人平分 (各 50%)</option>
+              <option value="boy">👦 男方自己負擔</option>
+              <option value="girl">👧 女方自己負擔</option>
+            </select>
+          </label>
+          <label class="field-box">
+            <span>付款方式</span>
+            <select id="se-method">
+              <option value="刷卡">💳 信用卡</option>
+              <option value="現金">💵 韓元現金</option>
+              <option value="WOWPASS">🪪 WOWPASS / T-money</option>
+            </select>
+          </label>
+          <div class="field-box" style="justify-content:flex-end;">
+            <button class="arcade-btn btn-yellow btn-sm" type="submit">＋ 記下這筆花費</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 關卡完成打卡、時間戳＆實拍相片上傳 Modal -->
+  <div id="checkin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ck-modal-title">
+    <div class="retro-window modal-box">
+      <div class="window-titlebar bar-sky">
+        <span id="ck-modal-title" class="window-title">STAGE CHECK-IN // 通關時間戳與實拍相片上傳</span>
+        <button id="close-checkin-modal" class="arcade-btn btn-pink btn-xs" type="button">✕</button>
+      </div>
+      <form id="checkin-form" class="window-body form-grid">
+        <input id="ck-stopId" type="hidden" />
+        <div class="field-box full">
+          <strong id="ck-stop-name" style="font-size:1rem;"></strong>
+        </div>
+        <label class="field-box">
+          <span>完成打卡狀態</span>
+          <label class="check-inline" style="padding:8px 0;">
+            <input id="ck-cleared" type="checkbox" checked /> ★ 標記為已完成通關
+          </label>
+        </label>
+        <label class="field-box">
+          <span>完成時間戳 (會印在分享 PDF)</span>
+          <div class="inline-input">
+            <input id="ck-completedAt" type="text" placeholder="2026-12-16 19:50" />
+            <button id="btn-ck-now" class="arcade-btn btn-sky btn-xs" type="button">現在時間</button>
+          </div>
+        </label>
+        <label class="field-box full">
+          <span>旅遊回憶心得 / 打卡短評（會印在分享 PDF，請勿寫入花費數字）</span>
+          <textarea id="ck-diaryNote" rows="2" placeholder="例：排隊不到 10 分鐘就吃到！辣炒章魚拌海苔白飯超讚～"></textarea>
+        </label>
+        <div class="field-box full">
+          <span>📸 上傳此關卡實拍相片（可一次多選，自動壓縮存在本機 IndexedDB）</span>
+          <input id="ck-photo-files" type="file" accept="image/*" multiple />
+        </div>
+        <div id="ck-photos-preview" class="field-box full ck-photos-grid"></div>
+        <div class="field-box full btn-row-right">
+          <button id="btn-cancel-checkin" class="arcade-btn btn-cream btn-sm" type="button">取消</button>
+          <button class="arcade-btn btn-yellow btn-sm" type="submit">💾 儲存打卡與相片</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 分享用 PDF 匯出中心 Modal（完全排除算錢紀錄） -->
+  <div id="pdf-export-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pdf-modal-title">
+    <div class="retro-window modal-box pdf-modal-wide">
+      <div class="window-titlebar bar-yellow">
+        <span id="pdf-modal-title" class="window-title">SHAREABLE PDF // 匯出旅行回憶紀錄（自動隱藏算錢明細）</span>
+        <button id="close-pdf-modal" class="arcade-btn btn-pink btn-xs" type="button">✕</button>
+      </div>
+      <div class="window-body">
+        <div class="pdf-privacy-banner">
+          🔒 <strong>分享隱私保護已啟用：</strong>匯出的 PDF 僅包含「行程景點、完成通關時間戳、回憶短評與實拍相片」，<strong>完全排除所有算錢、分帳、預算、匯率與機票訂位代號</strong>，放心傳給親友看！
+        </div>
+
+        <div class="pdf-controls-grid">
+          <div>
+            <div class="pdf-scope-label">1️⃣ 選擇匯出範圍：</div>
+            <div class="stop-actions" id="pdf-scope-buttons"></div>
+          </div>
+          <div class="pdf-options-col">
+            <label class="check-inline"><input id="pdf-opt-only-cleared" type="checkbox" /> 僅顯示已完成 (★) 的關卡（取消勾選可看完整行程＋已完成打卡）</label>
+            <label class="check-inline"><input id="pdf-opt-include-polaroids" type="checkbox" checked /> 附上拍立得牆相片拼貼</label>
+          </div>
+        </div>
+
+        <div class="pdf-preview-bar">
+          <span id="pdf-preview-status" style="font-weight:900;font-size:0.85rem;">預覽：整趟行程完整回憶 PDF</span>
+          <button id="btn-print-pdf-now" class="arcade-btn btn-naver btn-sm" type="button">🖨️ 另存為 PDF（開啟列印／儲存視窗）</button>
+        </div>
+
+        <div id="pdf-preview-box" class="pdf-preview-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 雙人同步中心 Modal -->
+  <div id="sync-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="retro-window modal-box">
+      <div class="window-titlebar bar-sky">
+        <span id="sync-modal-title" class="window-title">2P SYNC CENTER // 女友與你跨裝置同步說明與工具</span>
+        <button id="close-sync-modal" class="arcade-btn btn-pink btn-xs" type="button">✕</button>
+      </div>
+      <div class="window-body stack-list">
+        <div class="sub-card" style="background:var(--sky-pale);">
+          <strong>💡 先說結論：本機版網頁預設「不會」自動跨手機同步</strong>
+          <p style="margin:6px 0 0;font-size:0.84rem;line-height:1.5;">
+            目前的資料（含記帳與照片）是保存在<strong>各自手機/電腦的瀏覽器內部儲存空間</strong>，所以你打勾或上傳照片後，女友打開同一網址預設看不到你的最新修改。<br>
+            以下提供 <strong>2 種同步方式</strong>，旅遊中都能輕鬆合併兩人的紀錄！
+          </p>
+        </div>
+
+        <div class="sub-card">
+          <strong>方式 1｜免註冊「LINE 傳檔智慧合併」（最推薦、零設定）</strong>
+          <p style="margin:5px 0 8px;font-size:0.82rem;color:var(--ink-soft);">
+            你負責記飯店與大筆費用、女友拍美食照與記零食，晚上點「匯出含相片同步包」傳到 LINE 給對方；對方點「匯入智慧合併」，系統會<strong>自動把兩人的通關時間戳、相片、記帳紀錄合併在一起，不會互相覆蓋</strong>！
+          </p>
+          <div class="stop-actions">
+            <button id="btn-sync-export-pkg" class="arcade-btn btn-yellow btn-xs" type="button">📦 匯出含相片同步包 (.json)</button>
+            <label class="arcade-btn btn-sky btn-xs file-label">
+              📥 匯入對方同步包並智慧合併
+              <input id="input-sync-merge" type="file" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <strong>方式 2｜☁️ 雙人即時雲端同步（選配免費 Firebase Realtime DB）</strong>
+          <p style="margin:5px 0 8px;font-size:0.82rem;color:var(--ink-soft);">
+            ① 至 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a> 建專案 → <strong>Realtime Database</strong>（位置選 Singapore、規則選「測試模式」）。<br>
+            ② 把資料庫網址貼到下方並自訂房間暗號 → 按「<strong>🔗 產生並複製女友專屬同步網址</strong>」傳到 LINE，她點開網址就自動連進同房間（含打卡時間戳、算錢分帳與實拍相片）！
+          </p>
+          <div class="form-grid">
+            <label class="field-box full">
+              <span>Firebase Realtime DB URL（例：https://your-trip-default-rtdb.asia-southeast1.firebasedatabase.app）</span>
+              <input id="sync-fb-url" type="url" placeholder="https://...-default-rtdb.asia-southeast1.firebasedatabase.app" />
+            </label>
+            <label class="field-box">
+              <span>兩人共用房間暗號</span>
+              <input id="sync-room-code" type="text" placeholder="busan-daegu-2026" />
+            </label>
+            <label class="field-box" style="justify-content:flex-end;">
+              <label class="check-inline"><input id="sync-enabled" type="checkbox" /> 啟用自動雲端合併 (每 15 秒)</label>
+            </label>
+          </div>
+          <div class="sync-share-box">
+            <div class="stop-actions">
+              <button id="btn-copy-sync-link" class="arcade-btn btn-yellow btn-xs" type="button">🔗 產生並複製女友專屬同步網址</button>
+              <button id="btn-sync-now" class="arcade-btn btn-naver btn-xs" type="button">🔄 立即雲端合併同步</button>
+            </div>
+            <input id="sync-share-url-output" type="text" readonly placeholder="填妥上方 DB 網址與房間暗號後，點按鈕產生專屬連結…" style="margin-top:6px;font-size:0.78rem;" />
+            <div id="sync-status-text" style="font-size:0.78rem;color:var(--ink-soft);margin-top:4px;">尚未設定雲端網址</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 系統列印專屬容器（@media print 獨佔版面） -->
+  <div id="pdf-print-sheet" aria-hidden="true"></div>
+
+  <div id="arcade-toast" class="arcade-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="default-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
