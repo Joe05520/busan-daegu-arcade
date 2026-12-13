@@ -295,6 +295,7 @@
     focusedStopId = null;
     saveState(false);
     playSfx('clear');
+    setupSyncTimer();
     renderAll();
     showToast('🎮 已重置為 12/16 兩人同行 PDF 預設值');
   }
