@@ -30,7 +30,7 @@
   let guideCatFilter = 'all';
   let guideSearchQuery = '';
   let pdfScope = 'all';
-  let sfxEnabled = true;
+  let sfxEnabled = false;
   let audioCtx = null;
   let syncTimer = null;
 
@@ -931,7 +931,7 @@
               <span class="badge-px">${CATEGORY_LABELS[s.category] || '📍 景點'}</span>
               ${s.isKey ? '<span class="badge-px badge-key">★ 主線</span>' : ''}
               ${s.isReserved ? '<span class="badge-px badge-res">🎫 預約/候位</span>' : ''}
-              ${s.completedAt ? `<button class="badge-px badge-time" data-action="stamp-now" data-id="${escHtml(s.id)}" type="button" style="cursor:pointer;" title="點擊直接更新為現在時間">⏰ ${escHtml(s.completedAt)}</button>` : ''}
+              ${s.cleared && s.completedAt ? `<button class="badge-px badge-time" data-action="stamp-now" data-id="${escHtml(s.id)}" type="button" style="cursor:pointer;" title="點擊直接更新為現在時間">⏰ ${escHtml(s.completedAt)}</button>` : ''}
               ${recordedTwd > 0 ? `<span class="badge-px badge-coin">🪙 已記 NT$ ${recordedTwd.toLocaleString()} (${stopExps.length}筆)</span>` : (costText ? `<span class="badge-px">${costText}</span>` : '')}
             </div>
           </div>
@@ -1981,7 +1981,7 @@
       setupSyncTimer();
       navigator.clipboard?.writeText(url);
       playSfx('coin');
-      showToast('🔗 已複製女友專屬同步網址！貼到 LINE 給她點開即可自動連線');
+      showToast('🔗 已複製專屬同步網址！傳給旅伴點開即可自動連線');
     });
     $('#btn-sync-now').addEventListener('click', runFirebaseSync);
 
@@ -2088,6 +2088,8 @@
         target.cleared = !target.cleared;
         if (target.cleared) {
           target.completedAt = formatNowStamp();
+        } else {
+          target.completedAt = '';
         }
         const allDone = getVisibleStopsForDay(day).every((s) => s.cleared);
         playSfx(target.cleared ? (allDone ? 'clear' : 'coin') : 'blip');
@@ -2252,7 +2254,7 @@
       const ctx = findStopContextById($('#ck-stopId').value);
       if (!ctx) return;
       ctx.stop.cleared = $('#ck-cleared').checked;
-      ctx.stop.completedAt = $('#ck-completedAt').value.trim();
+      ctx.stop.completedAt = ctx.stop.cleared ? ($('#ck-completedAt').value.trim() || formatNowStamp()) : '';
       ctx.stop.diaryNote = $('#ck-diaryNote').value.trim();
       $('#checkin-modal').classList.add('hidden');
       saveState(true);

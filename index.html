@@ -37,7 +37,7 @@
           🔄 雙人同步 <span id="sync-badge-pill" class="sync-badge-pill">本機</span>
         </button>
         <button id="btn-sfx" class="arcade-btn btn-cream btn-sm" type="button" title="切換 8-bit 音效">
-          <span id="sfx-icon">🔊</span> 音效 ON
+          <span id="sfx-icon">🔇</span> 音效 OFF
         </button>
         <button id="btn-export-json" class="arcade-btn btn-cream btn-sm" type="button" title="匯出完整存檔 JSON">
           💾 存檔
@@ -930,14 +930,14 @@
   <div id="sync-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
     <div class="retro-window modal-box">
       <div class="window-titlebar bar-sky">
-        <span id="sync-modal-title" class="window-title">2P SYNC CENTER // 女友與你跨裝置同步說明與工具</span>
+        <span id="sync-modal-title" class="window-title">2P SYNC CENTER // 雙人跨裝置同步說明與工具</span>
         <button id="close-sync-modal" class="arcade-btn btn-pink btn-xs" type="button">✕</button>
       </div>
       <div class="window-body stack-list">
         <div class="sub-card" style="background:var(--sky-pale);">
           <strong>💡 先說結論：本機版網頁預設「不會」自動跨手機同步</strong>
           <p style="margin:6px 0 0;font-size:0.84rem;line-height:1.5;">
-            目前的資料（含記帳與照片）是保存在<strong>各自手機/電腦的瀏覽器內部儲存空間</strong>，所以你打勾或上傳照片後，女友打開同一網址預設看不到你的最新修改。<br>
+            目前的資料（含記帳與照片）是保存在<strong>各自手機/電腦的瀏覽器內部儲存空間</strong>，所以你打勾或上傳照片後，旅伴打開同一網址預設看不到你的最新修改。<br>
             以下提供 <strong>2 種同步方式</strong>，旅遊中都能輕鬆合併兩人的紀錄！
           </p>
         </div>
@@ -945,7 +945,7 @@
         <div class="sub-card">
           <strong>方式 1｜免註冊「LINE 傳檔智慧合併」（最推薦、零設定）</strong>
           <p style="margin:5px 0 8px;font-size:0.82rem;color:var(--ink-soft);">
-            你負責記飯店與大筆費用、女友拍美食照與記零食，晚上點「匯出含相片同步包」傳到 LINE 給對方；對方點「匯入智慧合併」，系統會<strong>自動把兩人的通關時間戳、相片、記帳紀錄合併在一起，不會互相覆蓋</strong>！
+            雙方各自記帳、拍照或打勾後，晚上點「匯出含相片同步包」傳到 LINE 給對方；對方點「匯入智慧合併」，系統會<strong>自動把兩人的通關時間戳、相片、記帳紀錄合併在一起，不會互相覆蓋</strong>！
           </p>
           <div class="stop-actions">
             <button id="btn-sync-export-pkg" class="arcade-btn btn-yellow btn-xs" type="button">📦 匯出含相片同步包 (.json)</button>
@@ -960,7 +960,7 @@
           <strong>方式 2｜☁️ 雙人即時雲端同步（選配免費 Firebase Realtime DB）</strong>
           <p style="margin:5px 0 8px;font-size:0.82rem;color:var(--ink-soft);">
             ① 至 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a> 建專案 → <strong>Realtime Database</strong>（位置選 Singapore、規則選「測試模式」）。<br>
-            ② 把資料庫網址貼到下方並自訂房間暗號 → 按「<strong>🔗 產生並複製女友專屬同步網址</strong>」傳到 LINE，她點開網址就自動連進同房間（含打卡時間戳、算錢分帳與實拍相片）！
+            ② 把資料庫網址貼到下方並自訂房間暗號 → 按「<strong>🔗 產生並複製專屬同步網址</strong>」傳給旅伴，對方點開網址就自動連進同房間（含打卡時間戳、算錢分帳與實拍相片）！
           </p>
           <div class="form-grid">
             <label class="field-box full">
@@ -977,7 +977,7 @@
           </div>
           <div class="sync-share-box">
             <div class="stop-actions">
-              <button id="btn-copy-sync-link" class="arcade-btn btn-yellow btn-xs" type="button">🔗 產生並複製女友專屬同步網址</button>
+              <button id="btn-copy-sync-link" class="arcade-btn btn-yellow btn-xs" type="button">🔗 產生並複製專屬同步網址</button>
               <button id="btn-sync-now" class="arcade-btn btn-naver btn-xs" type="button">🔄 立即雲端合併同步</button>
             </div>
             <input id="sync-share-url-output" type="text" readonly placeholder="填妥上方 DB 網址與房間暗號後，點按鈕產生專屬連結…" style="margin-top:6px;font-size:0.78rem;" />
