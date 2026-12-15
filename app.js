@@ -256,17 +256,23 @@
     return syncStampSeed;
   }
 
+  function sanitizeFirebaseKey(key) {
+    return String(key || '').replace(/[.#$\[\]\/]/g, '__');
+  }
+
   function touchField(key) {
     if (!state) return;
     if (!state.fieldUpdatedAt || typeof state.fieldUpdatedAt !== 'object') state.fieldUpdatedAt = {};
-    state.fieldUpdatedAt[key] = nowTs();
+    const safeKey = sanitizeFirebaseKey(key);
+    if (safeKey) state.fieldUpdatedAt[safeKey] = nowTs();
   }
 
   function markDeleted(bucket, id) {
     if (!state || !id) return;
     if (!state.deletedIds || typeof state.deletedIds !== 'object') state.deletedIds = {};
     if (!state.deletedIds[bucket] || typeof state.deletedIds[bucket] !== 'object') state.deletedIds[bucket] = {};
-    state.deletedIds[bucket][id] = nowTs();
+    const safeId = sanitizeFirebaseKey(id);
+    if (safeId) state.deletedIds[bucket][safeId] = nowTs();
   }
 
   function markDirtyAndSync(notify = false) {
@@ -288,9 +294,24 @@
     if (!s.hotel || typeof s.hotel !== 'object') s.hotel = clone(window.TRAVEL_ARCADE_DEFAULT.hotel || {});
     if (!s.syncConfig) s.syncConfig = clone(window.TRAVEL_ARCADE_DEFAULT.syncConfig);
     if (!s.fieldUpdatedAt || typeof s.fieldUpdatedAt !== 'object') s.fieldUpdatedAt = {};
+    const sanitizedFields = {};
+    Object.keys(s.fieldUpdatedAt).forEach((k) => {
+      const safeKey = sanitizeFirebaseKey(k);
+      if (safeKey) sanitizedFields[safeKey] = Math.max(Number(sanitizedFields[safeKey]) || 0, Number(s.fieldUpdatedAt[k]) || 0);
+    });
+    s.fieldUpdatedAt = sanitizedFields;
     if (!s.deletedIds || typeof s.deletedIds !== 'object') s.deletedIds = {};
     DELETED_BUCKETS.forEach((b) => {
-      if (!s.deletedIds[b] || typeof s.deletedIds[b] !== 'object') s.deletedIds[b] = {};
+      if (!s.deletedIds[b] || typeof s.deletedIds[b] !== 'object') {
+        s.deletedIds[b] = {};
+      } else {
+        const sanitizedDel = {};
+        Object.keys(s.deletedIds[b]).forEach((k) => {
+          const safeKey = sanitizeFirebaseKey(k);
+          if (safeKey) sanitizedDel[safeKey] = Math.max(Number(sanitizedDel[safeKey]) || 0, Number(s.deletedIds[b][k]) || 0);
+        });
+        s.deletedIds[b] = sanitizedDel;
+      }
     });
 
     const ensureUpdated = (arr) => {
@@ -1678,20 +1699,21 @@
     });
     merged.deletedIds = deletedIds;
 
-    // 2. 合併單一欄位 LWW (meta.*, hotel.*, day.*)
+    // 2. 合併單一欄位 LWW (meta__*, hotel__*, day__*)
     const localFields = { ...(merged.fieldUpdatedAt || {}) };
     const remoteFields = remote.fieldUpdatedAt || {};
     const applyLwwField = (key, targetObj, prop, remoteObj) => {
-      const lTs = Number(localFields[key]) || 0;
-      const rTs = Number(remoteFields[key]) || 0;
+      const safeKey = sanitizeFirebaseKey(key);
+      const lTs = Number(localFields[safeKey]) || 0;
+      const rTs = Number(remoteFields[safeKey]) || 0;
       if (rTs > lTs && remoteObj && prop in remoteObj) {
         targetObj[prop] = clone(remoteObj[prop]);
-        localFields[key] = rTs;
+        localFields[safeKey] = rTs;
       }
     };
-    META_SYNC_FIELDS.forEach((f) => applyLwwField(`meta.${f}`, merged.meta, f, remote.meta));
-    applyLwwField('meta.preferences', merged.meta, 'preferences', remote.meta);
-    HOTEL_SYNC_FIELDS.forEach((f) => applyLwwField(`hotel.${f}`, merged.hotel, f, remote.hotel));
+    META_SYNC_FIELDS.forEach((f) => applyLwwField(`meta__${f}`, merged.meta, f, remote.meta));
+    applyLwwField('meta__preferences', merged.meta, 'preferences', remote.meta);
+    HOTEL_SYNC_FIELDS.forEach((f) => applyLwwField(`hotel__${f}`, merged.hotel, f, remote.hotel));
 
     // 3. 合併每日與關卡（四條獨立 LWW 通道 + 刪除墓碑 + 升格去重 + 順序）
     const deletedDays = deletedIds.days;
@@ -1728,7 +1750,7 @@
       const rDay = remote.days.find((x) => x.id === d.id);
       if (rDay) {
         DAY_SYNC_FIELDS.forEach((f) => {
-          const key = `day.${d.id}.${f}`;
+          const key = sanitizeFirebaseKey(`day__${d.id}__${f}`);
           const lTs = Number(localFields[key]) || 0;
           const rTs = Number(remoteFields[key]) || 0;
           if (rTs > lTs && f in rDay) {
@@ -2398,7 +2420,7 @@
       };
       state.days.push(newDay);
       state.meta.daysCount = state.days.length;
-      touchField('meta.daysCount');
+      touchField('meta__daysCount');
       activeDayId = newDay.id;
       markDirtyAndSync(true);
       playSfx('coin');
@@ -2411,7 +2433,7 @@
       const day = getDayById(activeDayId);
       if (!day) return;
       day.activeVariant = btn.dataset.variant;
-      touchField(`day.${day.id}.activeVariant`);
+      touchField(`day__${day.id}__activeVariant`);
       markDirtyAndSync(false);
       playSfx('blip');
       renderAll();
@@ -2794,7 +2816,7 @@
       day.areaLabel = $('#df-areaLabel').value;
       day.summary = $('#df-summary').value;
       day.updatedAt = nowTs();
-      ['date', 'weekday', 'title', 'areaLabel', 'summary'].forEach((f) => touchField(`day.${day.id}.${f}`));
+      ['date', 'weekday', 'title', 'areaLabel', 'summary'].forEach((f) => touchField(`day__${day.id}__${f}`));
       $('#day-modal').classList.add('hidden');
       markDirtyAndSync(true);
       playSfx('save');
@@ -2808,7 +2830,7 @@
       markDeleted('days', activeDayId);
       state.days = state.days.filter((d) => d.id !== activeDayId);
       state.meta.daysCount = state.days.length;
-      touchField('meta.daysCount');
+      touchField('meta__daysCount');
       activeDayId = state.days[0].id;
       $('#day-modal').classList.add('hidden');
       markDirtyAndSync(true);
@@ -2823,7 +2845,7 @@
       if (!el) return;
       el.addEventListener('input', () => {
         state.meta[f] = el.type === 'number' ? Number(el.value) : el.value;
-        touchField(`meta.${f}`);
+        touchField(`meta__${f}`);
         markDirtyAndSync(false);
         renderHud();
         if (['exchangeRate', 'totalBudgetTwd', 'travelersCount', 'boyName', 'girlName'].includes(f)) renderBudgetTab();
@@ -2835,7 +2857,7 @@
       if (!el) return;
       el.addEventListener('input', () => {
         state.hotel[f] = el.value;
-        touchField(`hotel.${f}`);
+        touchField(`hotel__${f}`);
         if (f === 'naverUrl') $('#hotel-naver-open').href = buildNaverZoomUrl(state.hotel);
         markDirtyAndSync(false);
       });
@@ -2879,7 +2901,7 @@
       if (!val) return;
       state.meta.preferences = state.meta.preferences || [];
       state.meta.preferences.push(val);
-      touchField('meta.preferences');
+      touchField('meta__preferences');
       inp.value = '';
       markDirtyAndSync(true);
       playSfx('coin');
@@ -2889,7 +2911,7 @@
       const btn = ev.target.closest('[data-del-pref]');
       if (!btn) return;
       state.meta.preferences.splice(Number(btn.dataset.delPref), 1);
-      touchField('meta.preferences');
+      touchField('meta__preferences');
       markDirtyAndSync(false);
       renderConfigTab();
     });
