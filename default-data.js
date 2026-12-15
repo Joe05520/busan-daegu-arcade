@@ -325,14 +325,15 @@
             isReserved: false,
             cleared: false,
             costKrw: 30000,
-            notes: '先試色與比優惠組（週五大邱 Town 再集中採買）。買 VT PDRN 刷頭頭皮精華可拿品號 A000001004351；記得帶護照問即時退稅 즉시환급。',
+            notes: '先試色與比優惠組（週五大邱 Town 再集中採買）。買 VT PDRN 刷頭頭皮精華可拿品號 A000001004351；記得帶護照問即時退稅 즉시환급。順路可逛西面 Musinsa Standard 旗艦店（1–3F 基本款衣褲外套，帶護照現場即時退稅）。',
             naverUrl: 'https://map.naver.com/p/entry/place/20581791',
             menuUrl: '',
             xhsUrl: 'https://www.rednote.com/discovery/item/6b0d65b0000000001802b3a9',
             xhsLabel: '📕 小紅書實測',
             backupRefs: [
               { label: '備案：大邱 Town 旗艦補買', naverUrl: 'https://map.naver.com/p/entry/place/1972119455', lat: 35.8697, lng: 128.5947 },
-              { label: '順路：COMPOSE 西面樂天喝拿鐵', naverUrl: 'https://map.naver.com/p/search/컴포즈커피%20서면롯데점', lat: 35.1569, lng: 129.0554 }
+              { label: '順路：COMPOSE 西面樂天喝拿鐵', naverUrl: 'https://map.naver.com/p/search/컴포즈커피%20서면롯데점', lat: 35.1569, lng: 129.0554 },
+              { label: '順逛：Musinsa Standard 西面旗艦店（即時退稅）', naverUrl: 'https://map.naver.com/p/search/무신사스탠다드%20서면', lat: 35.1544, lng: 129.0593 }
             ],
             lat: 35.1552,
             lng: 129.0595,
@@ -556,20 +557,21 @@
           {
             id: 'd2-s3',
             time: '14:40–16:05',
-            title: '下午②｜新世界百貨逛兩站（K-POP SQUARE / B2 市集）',
+            title: '下午②｜新世界百貨（B2 Hyper Ground 潮牌＆聖誕市集 / B1 K-POP）',
             koreanName: '신세계 센텀시티 몰 B1 / 본관 B2',
             category: 'shop',
             isKey: false,
             isReserved: false,
             cleared: false,
             costKrw: 15000,
-            notes: '趁週四百貨 20:00 打烊前先逛完！Mall B1 看 K-POP SQUARE、本館 B2 逛室內聖誕市集；想去 Olive Young BEXCO 店需短走戶外。16:10 搭 2 號線或叫車 8 分往南川吃 16:30 烤肉！',
+            notes: '趁週四百貨 20:00 打烊前先逛完！本館 B2 Hyper Ground 必逛韓系潮牌（Wacky WiLLy / emis / Mardi / Marithé / thisisneverthat）＋室內聖誕市集，Mall B1 看 K-POP SQUARE。16:10 搭 2 號線或叫車 8 分往南川吃 16:30 烤肉！',
             naverUrl: 'https://map.naver.com/p/entry/place/1085627599',
             menuUrl: 'https://www.shinsegae.com/store/floor.do?storeCd=SC00008',
             xhsUrl: xhsSearch('釜山 新世界百貨 Centum 逛街'),
             xhsLabel: '📕 小紅書攻略',
             backupRefs: [
-              { label: '順路：Olive Young BEXCO 店', naverUrl: 'https://map.naver.com/p/entry/place/1557585506', lat: 35.1699, lng: 129.1328 }
+              { label: '順路：Olive Young BEXCO 店', naverUrl: 'https://map.naver.com/p/entry/place/1557585506', lat: 35.1699, lng: 129.1328 },
+              { label: '必逛：B2 Wacky WiLLy / emis / Mardi（Hyper Ground）', naverUrl: 'https://map.naver.com/p/search/신세계백화점%20센텀시티%20와키윌리', lat: 35.1695, lng: 129.1293 }
             ],
             lat: 35.1695,
             lng: 129.1293,
@@ -952,13 +954,14 @@
             isReserved: false,
             cleared: false,
             costKrw: 80000,
-            notes: '留足一小時集中採買（大店貨全、帶護照辦理即時退稅 즉시환급），順路可逛 One Figure 選物；16:15 前搭地鐵往安吉郎。',
+            notes: '留足一小時集中採買（大店貨全、帶護照辦理即時退稅 즉시환급），順路可逛 One Figure 選物；16:15 前搭地鐵往安吉郎。同條東城路可順逛 Musinsa Standard 東城路店（現場即時退稅）與韓系服飾街。',
             naverUrl: 'https://map.naver.com/p/entry/place/1972119455',
             menuUrl: '',
             xhsUrl: 'https://www.rednote.com/discovery/item/6b0d65b0000000001802b3a9',
             xhsLabel: '📕 小紅書實測',
             backupRefs: [
-              { label: '順路：One Figure 選物店', naverUrl: 'https://map.naver.com/p/entry/place/1096162068', lat: 35.8689, lng: 128.5968 }
+              { label: '順路：One Figure 選物店', naverUrl: 'https://map.naver.com/p/entry/place/1096162068', lat: 35.8689, lng: 128.5968 },
+              { label: '順逛：Musinsa Standard 大邱東城路店（即時退稅）', naverUrl: 'https://map.naver.com/p/search/무신사스탠다드%20동성로', lat: 35.8693, lng: 128.5952 }
             ],
             lat: 35.8697,
             lng: 128.5947,
@@ -1126,7 +1129,8 @@
             xhsUrl: xhsSearch('釜山 西面 飯店 寄放行李 虛心廳'),
             xhsLabel: '📕 小紅書攻略',
             backupRefs: [
-              { label: '早起選配：虛心廳東萊溫泉', backupId: 'd4-b4', naverUrl: 'https://map.naver.com/p/search/허심청%20동래온천', lat: 35.2206, lng: 129.0825 }
+              { label: '早起選配：虛心廳東萊溫泉', backupId: 'd4-b4', naverUrl: 'https://map.naver.com/p/search/허심청%20동래온천', lat: 35.2206, lng: 129.0825 },
+              { label: '早起選配：釜田市場（08:00 開，釜山最大傳統市場）', backupId: 'd4-b6', naverUrl: 'https://map.naver.com/p/search/부전시장', lat: 35.1626, lng: 129.0604 }
             ],
             lat: 35.1566,
             lng: 129.0518,
@@ -1150,7 +1154,8 @@
             xhsLabel: '📕 小紅書攻略',
             backupRefs: [
               { label: '順路：樂天百貨 SISIHOSI 選物', naverUrl: 'https://map.naver.com/p/entry/place/1916556169', lat: 35.1570, lng: 129.0564 },
-              { label: '備案：濟州家鮑魚粥（樂天後方 07:30 開）', backupId: 'd4-b5', naverUrl: 'https://map.naver.com/p/entry/place/16409300', lat: 35.1554, lng: 129.0569 }
+              { label: '備案：濟州家鮑魚粥（樂天後方 07:30 開）', backupId: 'd4-b5', naverUrl: 'https://map.naver.com/p/entry/place/16409300', lat: 35.1554, lng: 129.0569 },
+              { label: '同棟 7F：Wacky WiLLy 樂天西面店', naverUrl: 'https://map.naver.com/p/search/롯데백화점%20부산본점%20와키윌리', lat: 35.1569, lng: 129.0562 }
             ],
             lat: 35.1568,
             lng: 129.0558,
@@ -1245,7 +1250,8 @@
             xhsUrl: xhsSearch('釜山 南浦 樂天超市 必買 古來思魚糕'),
             xhsLabel: '📕 小紅書攻略',
             backupRefs: [
-              { label: '同棟：古來思魚糕 Aqua Mall B1', naverUrl: 'https://map.naver.com/p/entry/place/37568577', lat: 35.0982, lng: 129.0362 }
+              { label: '同棟：古來思魚糕 Aqua Mall B1', naverUrl: 'https://map.naver.com/p/entry/place/37568577', lat: 35.0982, lng: 129.0362 },
+              { label: '同棟 1F / 光復路：Wacky WiLLy 樂天光復店', naverUrl: 'https://map.naver.com/p/search/와키윌리%20광복', lat: 35.0982, lng: 129.0365 }
             ],
             lat: 35.0984,
             lng: 129.0366,
@@ -1466,6 +1472,26 @@
             xhsLabel: '📕 小紅書攻略',
             lat: 35.1554,
             lng: 129.0569,
+            focusOnMap: true,
+            variantTag: 'all'
+          },
+          {
+            id: 'd4-b6',
+            time: '08:30 早起選配',
+            title: '釜田市場（釜山最大在地傳統市場，08:00 開）',
+            koreanName: '부전시장 (서면 인접)',
+            category: 'spot',
+            isKey: false,
+            isReserved: false,
+            cleared: false,
+            costKrw: 15000,
+            notes: '離西面飯店步行約 12 分／地鐵 1 站，早上 08:00 就超熱鬧！買鮮草莓、現做魚糕、紫菜飯捲最道地便宜，09:30 回飯店退房寄箱。',
+            naverUrl: 'https://map.naver.com/p/search/부전시장',
+            menuUrl: '',
+            xhsUrl: xhsSearch('釜山 釜田市場 傳統市場 草莓'),
+            xhsLabel: '📕 小紅書攻略',
+            lat: 35.1626,
+            lng: 129.0604,
             focusOnMap: true,
             variantTag: 'all'
           }
@@ -1948,6 +1974,27 @@
         title: '確認清蒸帝王蟹含料理費總價',
         korean: '킹크랩 1마리랑 전복 3개 찜으로 하면, 상차림비랑 찜비 다 포함해서 총 얼마예요? 먹기 좋게 손질해 주세요.',
         meaning: '請問一隻帝王蟹加三顆熟鮑魚做清蒸，包含上桌費跟蒸煮料理費總共多少錢？請幫我們剪好方便食用。'
+      },
+      {
+        id: 'kr-9',
+        tag: '12/19 帝王蟹詢價',
+        title: '① 問今日活蟹 1 公斤報價（中/英/韓）',
+        korean: '오늘 킹크랩 1kg에 얼마예요?',
+        meaning: '中文：請問今天帝王蟹（活蟹）1 公斤多少錢？｜EN: How much is 1 kg of live king crab today?'
+      },
+      {
+        id: 'kr-10',
+        tag: '12/19 帝王蟹秤重',
+        title: '② 秤重請扣掉籃子與水重（中/英/韓）',
+        korean: '무게 잴 때 바구니랑 물 무게는 빼주세요!',
+        meaning: '中文：請把塑膠籃和水的重量扣掉再秤喔！｜EN: Please deduct the weight of the basket and water when weighing.'
+      },
+      {
+        id: 'kr-11',
+        tag: '12/19 帝王蟹總價',
+        title: '③ 含料理與上桌費總價請按計算機（中/英/韓）',
+        korean: '찜비랑 상차림비 다 포함해서 최종 총액이 얼마예요? 계산기에 찍어주세요.',
+        meaning: '中文：請問包含清蒸料理費和座位／上桌費，最後總共多少錢？請用計算機按出來。｜EN: Including steaming and table fee, what is the final total? Please show it on the calculator.'
       },
       {
         id: 'kr-8',
